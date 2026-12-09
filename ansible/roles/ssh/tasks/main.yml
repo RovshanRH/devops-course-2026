@@ -1,3 +1,4 @@
+---
 - name: Create automation user
   ansible.builtin.user:
     name: devops

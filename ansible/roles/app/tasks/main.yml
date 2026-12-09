@@ -1,3 +1,4 @@
+---
 - name: Allow devops to inspect Docker
   ansible.builtin.user:
     name: devops
