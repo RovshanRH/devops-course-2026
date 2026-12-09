@@ -1,3 +1,4 @@
+---
 - name: Assert supported VM platform
   ansible.builtin.assert:
     that:
