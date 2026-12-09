@@ -143,3 +143,35 @@ sudo openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
   -subj "/CN=devops.local" \
   -addext "subjectAltName=DNS:devops.local"
 ```
+
+10. Ansible
+Расположение проекта: devops-ci-app
+Управляющий и управляемый узлы:
+Управляющий узел: Ansible, inventory, playbooks, SSH-ключ
+Управляемый узел: devops-vm, 192.168.56.101, Ubuntu, Docker, Nginx, приложение
+inventory: ansible/inventory/bootstrap.ini с user=vboxuser, ansible/inventory/prod.ini с user=devops и ansible_private_key_file
+Учетные записи bootstrap и prod:
+Bootstrap - vboxuser - используется для первоначального подключения к виртуальной машине и выполнения базовой конфигурации
+Production - devops - используется для дальнейшего управления виртуальной машиной, развертывания приложения и выполнения проверок
+Роли и их ответственность:
+base - базовая настройка системы. Отвечает за первоначальную настройку Ubuntu: настройка OpenSSL, настройка параметров TLS, обновление кэша APT, другие базовые системные настройки
+app - развертывание приложения. Отвечает за запуск приложения в Docker: добавление devops в группу docker, загрузка проверенного Docker-образа из GHCR, создание и запуск контейнера, проверка /health
+nginx - настройка обратного прокси. Отвечает за маршрутизацию HTTP-запросов к приложению: настройка конфигурации Nginx, отключение стандартного сайта, включение сайта приложения, управление службой Nginx, проверка конфигурации и ее перезагрузка через handlers
+Адрес образа GHCR: ghcr.io/itisjustmeeee/devops-ci-app
+Полный SHA: sha256:d4fb51239f985adb937b01cec75e4c31233f98dd
+Порт контейнера:
+app_host_port: 5001
+app_internal_port: 5000
+health endpoint:
+При проверке на Виртуальной машине: http://127.0.0.1:5001/health
+При обращении через Nginx: http://192.168.56.101/health
+Команды первичного и повторного запусков: Перед запуском необходимо, чтобы SSH-ключ был добавлен в агент:
+eval "$(ssh-agent -s)"
+ssh-add /home/devops/.ssh/devops_vm
+Первичный запуск через Bootstrap:
+ansible-playbook -i inventory/bootstrap.ini site.yml --ask-pass --ask-become-pass
+Повторный запуск через Production:
+ansible-playbook -i inventory/prod.ini site.yml --ask-pass --ask-become-pass
+Команда read-only аудита: Для проверки используется файл verify.yml
+Команда для запуска:
+ansible-playbook -i inventory/prod.ini verify.yml
